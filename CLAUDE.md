@@ -55,6 +55,8 @@ For more background, read README.md and docs/index.md.
 - **Error Handling**: Prefer specific exceptions over generic
 - **Documentation**: Docstrings for public APIs only
 - **Healthcare Standards**: Follow HL7 FHIR and CDS Hooks specifications
+- **FHIR versions**: HealthChain uses R4B because `fhir.resources` does, and R4B is equivalent to R4 for HealthChain's purposes. Don't flag R4 vs R4B, including R4 spec links for R4B fixtures. The real exceptions change to the CodeableReference pattern and fail validation when an R4 server response is parsed with R4B models: `CarePlan`, `CareTeam`, `ServiceRequest`, `AllergyIntolerance` (handled in `elementhelpers.py`), `MedicationRequest`, `MedicationDispense` and `MedicationAdministration`. Fix one only when someone needs it from an R4 server. `fhir.resources` has no R4 package, so the options are a conversion layer or an upstream lenient-parsing mode.
+- **Dependency upgrades**: deliberate, not automatic. Security patches immediately; bug fixes when a user hits the bug or CI fails; minor upgrades when a feature is needed; majors as their own task, never during feature work. A fresh install must never break, so prefer current versions over caps on old ones. Validation changes come from `fhir_core`, not `fhir.resources`: when upgrading it, run `tests/sandbox/test_mimic_loader.py` and `tests/sandbox/test_synthea_loader.py`.
 - **Testing**: Separate test files matching source file patterns. Use flat functions instead of classes for tests.
 
 ---
@@ -109,6 +111,14 @@ When the developer is ready to commit, AI should:
 5. Propose a commit message following [Conventional Commits](https://www.conventionalcommits.org/) style
 6. Let the developer review and run the actual `git commit` themselves — AI never runs `git commit` or `git push`
 
+### Prioritising Issues
+
+Rank bugs on FHIR paths (gateway, `load_bundle`, CDS prefetch, FHIR helpers) above CDA/interop bugs (CDA↔FHIR templates, `interop/filters.py`, `CdaAdapter`). CDA is much less common in practice. Still file CDA bugs.
+
+### Release Notes
+
+Two hand-written sections, `## Highlights` (a few lines) and `## Behaviour changes` (what users must act on after upgrading), plus an optional bold closing note such as Python support. Then GitHub's generated list. No Fixes, Dependencies or Security sections. Draft from the merged PRs' release-note lines. For a future removal, say "an upcoming release", never a dated version.
+
 ### Writing Cookbook Examples
 
 Follow the principles in [CONTRIBUTING.md — Writing Cookbooks](../CONTRIBUTING.md#writing-cookbooks). Key rule: reduce time-to-running above all else — pre-bake demo data, collapse advanced setup, and lead with the problem the cookbook solves.
@@ -122,4 +132,4 @@ Follow the principles in [CONTRIBUTING.md — Writing Cookbooks](../CONTRIBUTING
 
 ---
 
-**Last updated**: 2026-10-06
+**Last updated**: 2026-12-03
