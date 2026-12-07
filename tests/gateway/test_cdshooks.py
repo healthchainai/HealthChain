@@ -383,22 +383,34 @@ def test_cdshooks_gateway_event_names_the_service(test_cds_request):
         assert payload["hook_instance"] == test_cds_request.hookInstance
         assert payload["context"] == dict(test_cds_request.context)
 
-    # Without a service_id, the event names the one service resolved from the hook type
-    single = CDSHooksService(event_dispatcher=mock_dispatcher)
 
-    @single.hook("patient-view", id="only-service")
+def test_cdshooks_gateway_event_names_the_resolved_service(test_cds_request):
+    """Without a service_id, the event names the one service serving the hook type."""
+    mock_dispatcher = MagicMock(spec=EventDispatcher)
+    gateway = CDSHooksService(event_dispatcher=mock_dispatcher)
+
+    @gateway.hook("patient-view", id="only-service")
     def handle_only(request):
         return CDSResponse(cards=[])
 
-    single.handle_request(test_cds_request)
-    assert (
-        mock_dispatcher.emit.call_args.args[0].payload["service_id"] == "only-service"
-    )
+    gateway.handle_request(test_cds_request)
 
-    # A custom event creator keeps its (hook_type, request, response) arguments
+    event = mock_dispatcher.emit.call_args.args[0]
+    assert event.payload["service_id"] == "only-service"
+
+
+def test_cdshooks_gateway_custom_event_creator_arguments_unchanged(test_cds_request):
+    """A custom event creator still gets (hook_type, request, response) only."""
+    gateway = CDSHooksService(event_dispatcher=MagicMock(spec=EventDispatcher))
+
+    @gateway.hook("patient-view", id="only-service")
+    def handle_only(request):
+        return CDSResponse(cards=[])
+
     custom_creator = MagicMock(return_value=None)
-    single.events.set_event_creator(custom_creator)
-    single.handle_request(test_cds_request)
+    gateway.events.set_event_creator(custom_creator)
+    gateway.handle_request(test_cds_request)
+
     hook_type, request, _ = custom_creator.call_args.args
     assert (hook_type, request) == ("patient-view", test_cds_request)
     assert custom_creator.call_args.kwargs == {}
