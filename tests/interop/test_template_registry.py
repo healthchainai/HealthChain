@@ -145,3 +145,16 @@ def test_load_templates(mock_environment_class, template_registry):
 
     # Verify templates were added
     assert "test_template" in template_registry._templates
+
+
+def test_template_keys_use_forward_slashes(tmp_path):
+    """Keys match the "cda_fhir/condition" names in configs on every OS (#332)."""
+    for rel in ["document.liquid", "cda_fhir/condition.liquid", "a/b/entry.liquid"]:
+        path = tmp_path / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("{{ x }}")
+
+    registry = TemplateRegistry(tmp_path).initialize()
+
+    assert set(registry._templates) == {"document", "cda_fhir/condition", "a/b/entry"}
+    assert registry.get_template("a/b/entry").render(x="ok") == "ok"

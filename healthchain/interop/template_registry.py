@@ -126,10 +126,10 @@ class TemplateRegistry:
         for template_file in self.template_dir.rglob("*.liquid"):
             rel_path = template_file.relative_to(self.template_dir)
             # Use full path without extension as the key (e.g., "cda_fhir/document")
-            template_key = str(rel_path.with_suffix(""))
+            template_key = rel_path.with_suffix("").as_posix()
 
             try:
-                template = self._env.get_template(str(rel_path))
+                template = self._env.get_template(rel_path.as_posix())
                 self._templates[template_key] = template
                 log.debug(f"Loaded template: {template_key}")
             except Exception as e:
