@@ -410,7 +410,7 @@ class CDSHooksService(BaseProtocolHandler[CDSRequest, CDSResponse], APIRouter):
             request: The CDSRequest object
             response: The CDSResponse object
         """
-        # shortcut: custom creators from set_event_creator get only the positional
+        # Custom creators from set_event_creator get only the positional
         # args, so their signature is unchanged but they get no service_id.
         self.events.emit_event(
             create_cds_hook_event,
