@@ -1,5 +1,6 @@
 import pytest
 import xmltodict
+from fhir.resources.condition import Condition
 
 from healthchain.interop import create_interop
 
@@ -52,3 +53,23 @@ def test_problem_act_with_several_entry_relationships_keeps_code_and_onset(
     assert len(conditions) == 1
     assert conditions[0].code.coding[0].code == "385093006"
     assert conditions[0].onsetDateTime is not None
+
+
+def test_condition_from_fhir_to_cda() -> None:
+    engine = create_interop()
+    condition = Condition(
+        clinicalStatus={
+            "coding": [
+                {
+                    "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+                    "code": "active",
+                }
+            ]
+        },
+        code={"coding": [{"system": "http://snomed.info/sct", "code": "38341003"}]},
+        subject={"reference": "Patient/123"},
+    )
+
+    cda = engine.from_fhir([condition], dest_format="cda")
+
+    assert 'code="38341003"' in cda
