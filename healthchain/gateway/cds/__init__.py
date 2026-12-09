@@ -292,7 +292,7 @@ class CDSHooksService(BaseProtocolHandler[CDSRequest, CDSResponse], APIRouter):
         # If we have an event dispatcher, emit an event for the hook execution
         if self.events.dispatcher and self.use_events:
             try:
-                self._emit_hook_event(hook_type, request, response)
+                self._emit_hook_event(hook_type, service_id, request, response)
             except Exception as e:
                 # Log error but don't fail the request
                 logger.error(
@@ -395,22 +395,30 @@ class CDSHooksService(BaseProtocolHandler[CDSRequest, CDSResponse], APIRouter):
         )
 
     def _emit_hook_event(
-        self, hook_type: str, request: CDSRequest, response: CDSResponse
+        self,
+        hook_type: str,
+        service_id: str,
+        request: CDSRequest,
+        response: CDSResponse,
     ):
         """
         Emit an event for CDS hook invocation.
 
         Args:
             hook_type: The hook type being invoked (e.g., "patient-view")
+            service_id: Id of the service that handled the request
             request: The CDSRequest object
             response: The CDSResponse object
         """
+        # Custom creators from set_event_creator get only the positional
+        # args, so their signature is unchanged but they get no service_id.
         self.events.emit_event(
             create_cds_hook_event,
             hook_type,
             request,
             response,
             use_events=self.use_events,
+            extra_payload={"service_id": service_id},
         )
 
     def get_metadata(self) -> List[Dict[str, Any]]:

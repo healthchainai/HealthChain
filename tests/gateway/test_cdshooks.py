@@ -353,6 +353,69 @@ def test_cdshooks_gateway_event_emission():
     assert mock_dispatcher.emit.called
 
 
+def test_cdshooks_gateway_event_names_the_service(test_cds_request):
+    """Events from services sharing a hook type say which service handled the request."""
+    mock_dispatcher = MagicMock(spec=EventDispatcher)
+    gateway = CDSHooksService(event_dispatcher=mock_dispatcher)
+
+    @gateway.hook("patient-view", id="allergies")
+    def handle_allergies(request):
+        return CDSResponse(cards=[])
+
+    @gateway.hook("patient-view", id="sepsis")
+    def handle_sepsis(request):
+        return CDSResponse(cards=[])
+
+    app = FastAPI()
+    app.include_router(gateway)
+    client = TestClient(app)
+    body = test_cds_request.model_dump(mode="json", exclude_none=True)
+
+    for service_id in ("allergies", "sepsis"):
+        assert (
+            client.post(f"/cds/cds-services/{service_id}", json=body).status_code == 200
+        )
+
+    payloads = [call.args[0].payload for call in mock_dispatcher.emit.call_args_list]
+    assert [p["service_id"] for p in payloads] == ["allergies", "sepsis"]
+    for payload in payloads:
+        assert payload["hook"] == "patient-view"
+        assert payload["hook_instance"] == test_cds_request.hookInstance
+        assert payload["context"] == dict(test_cds_request.context)
+
+
+def test_cdshooks_gateway_event_names_the_resolved_service(test_cds_request):
+    """Without a service_id, the event names the one service serving the hook type."""
+    mock_dispatcher = MagicMock(spec=EventDispatcher)
+    gateway = CDSHooksService(event_dispatcher=mock_dispatcher)
+
+    @gateway.hook("patient-view", id="only-service")
+    def handle_only(request):
+        return CDSResponse(cards=[])
+
+    gateway.handle_request(test_cds_request)
+
+    event = mock_dispatcher.emit.call_args.args[0]
+    assert event.payload["service_id"] == "only-service"
+
+
+def test_cdshooks_gateway_custom_event_creator_arguments_unchanged(test_cds_request):
+    """A custom event creator still gets (hook_type, request, response) only."""
+    gateway = CDSHooksService(event_dispatcher=MagicMock(spec=EventDispatcher))
+
+    @gateway.hook("patient-view", id="only-service")
+    def handle_only(request):
+        return CDSResponse(cards=[])
+
+    custom_creator = MagicMock(return_value=None)
+    gateway.events.set_event_creator(custom_creator)
+    gateway.handle_request(test_cds_request)
+
+    hook_type, request, _ = custom_creator.call_args.args
+    assert (hook_type, request) == ("patient-view", test_cds_request)
+    assert custom_creator.call_args.kwargs == {}
+
+
 def test_cdshooks_gateway_hook_invalid_hook_type():
     """Test hook decorator with invalid hook type"""
     gateway = CDSHooksService()
