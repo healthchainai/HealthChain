@@ -3,6 +3,7 @@
 import pytest
 import json
 
+from datetime import datetime
 from unittest.mock import patch
 
 from healthchain.sandbox.utils import (
@@ -16,15 +17,21 @@ from healthchain.sandbox.utils import (
 def test_generate_filename_format():
     """generate_filename creates properly formatted filenames with timestamp and identifiers."""
     with patch("healthchain.sandbox.utils.datetime") as mock_datetime:
-        mock_datetime.now.return_value.strftime.return_value = "2024-01-15_10:30:45"
+        mock_datetime.now.return_value = datetime(2024, 1, 15, 10, 30, 45)
 
         # Test JSON filename
         filename = generate_filename("request", "abc123def456", 0, "json")
-        assert filename == "2024-01-15_10:30:45_sandbox_abc123de_request_0.json"
+        assert filename == "2024-01-15_10-30-45_sandbox_abc123de_request_0.json"
 
         # Test XML filename
         filename = generate_filename("response", "xyz789abc123", 5, "xml")
-        assert filename == "2024-01-15_10:30:45_sandbox_xyz789ab_response_5.xml"
+        assert filename == "2024-01-15_10-30-45_sandbox_xyz789ab_response_5.xml"
+
+
+def test_generate_filename_is_valid_on_windows():
+    """generate_filename leaves out characters Windows does not allow in file names."""
+    filename = generate_filename("request", "abc123def456", 0, "json")
+    assert not set('<>:"/\\|?*') & set(filename)
 
 
 def test_save_file_handles_json_and_xml(tmp_path):

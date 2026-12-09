@@ -58,7 +58,8 @@ def generate_filename(prefix: str, unique_id: str, index: int, extension: str):
     Returns:
         Filename with timestamp and identifiers
     """
-    timestamp = datetime.now().strftime("%Y-%m-%d_%H:%M:%S")
+    # No ":" in the time: Windows does not allow it in file names
+    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     filename = f"{timestamp}_sandbox_{unique_id[:8]}_{prefix}_{index}.{extension}"
     return filename
 
