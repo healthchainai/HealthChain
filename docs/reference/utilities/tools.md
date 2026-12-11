@@ -35,7 +35,7 @@ claude mcp add healthchain -- healthchain mcp
 | `validate_resource` | Validate any FHIR resource dict, required value-set bindings included — the read half of an agent's build→validate→correct loop |
 | `load_bundle` | Load a bundle from a path or JSON string and make it the working bundle; invalid bundles return issues locating each problem |
 | `get_resources` | Full FHIR JSON for every resource of a type in the loaded bundle |
-| `get_coded_entries` | Flattened coded identity records (`code`/`display`/`system`/`status`/`authored_on`/`value`/`unit`), with `medicationReference` resolved |
+| `get_coded_entries` | Flattened coded identity records (`code`/`display`/`system`/`status`/`authored_on`/`encounter`/`value`/`unit`), with `medicationReference` resolved |
 | `resolve_reference` | Resolve `Patient/123` / `urn:uuid:...` references; contained (`#id`) references take a `parent_resource_id` |
 | `lookup_code` | Search the terminology catalog — so the model uses a *returned* code, never an invented one |
 | `list_codes` | Browse the whole catalog. Only registered when the lookup is enumerable (`LocalCodeLookup` is; a remote terminology service isn't) |
