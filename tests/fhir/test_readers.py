@@ -195,6 +195,54 @@ def test_get_coded_entries_observation_value():
     assert entry.value == 140.0
     assert entry.unit == "mmHg"
     assert entry.authored_on == "2024-02-01T08:30:00+00:00"
+    assert entry.encounter is None
+
+
+def test_get_coded_entries_observation_value_integer_and_encounter():
+    """Scores stored as valueInteger are read, with the encounter reference."""
+    bundle = _bundle_of(
+        {
+            "resourceType": "Observation",
+            "status": "final",
+            "code": {"coding": [{"system": "http://loinc.org", "code": "88330-6"}]},
+            "subject": {"reference": "Patient/123"},
+            "encounter": {"reference": "Encounter/e1"},
+            "valueInteger": 7,
+        },
+        {
+            "resourceType": "Observation",
+            "status": "final",
+            "code": {"coding": [{"system": "http://loinc.org", "code": "88330-6"}]},
+            "subject": {"reference": "Patient/123"},
+            "valueInteger": 0,
+        },
+    )
+
+    first, second = get_coded_entries(bundle, "Observation")
+
+    assert first.value == 7.0
+    assert first.unit is None
+    assert first.encounter == "Encounter/e1"
+    assert second.value == 0.0
+    assert second.encounter is None
+
+
+def test_get_coded_entries_medication_statement_context_not_encounter():
+    """R4B MedicationStatement.context is not read as the encounter: it can
+    point to an EpisodeOfCare as well as an Encounter."""
+    bundle = _bundle_of(
+        {
+            "resourceType": "MedicationStatement",
+            "status": "active",
+            "subject": {"reference": "Patient/123"},
+            "context": {"reference": "Encounter/e1"},
+            "medicationCodeableConcept": {"coding": [{"code": "197361"}]},
+        }
+    )
+
+    entry = get_coded_entries(bundle, "MedicationStatement")[0]
+
+    assert entry.encounter is None
 
 
 def test_get_coded_entries_resolves_medication_reference(reference_bundle):

@@ -343,8 +343,9 @@ class FHIRToolkit:
                 description=(
                     "Read the coded identity of every resource of a type in the "
                     "loaded bundle as flat records (code/display/system/status/"
-                    "authored_on/value/unit). Call this first for questions about "
-                    "conditions, medications, allergies, or observations — it "
+                    "authored_on/encounter/value/unit). Call this first for "
+                    "questions about conditions, medications, allergies, or "
+                    "observations — it "
                     "resolves medicationReference to the actual Medication for you. "
                     "Optionally filter by status (e.g. 'active')."
                 ),

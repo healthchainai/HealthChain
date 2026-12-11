@@ -806,7 +806,8 @@ Each `CodedEntry` is a Pydantic model with:
 | `resource_type` / `resource_id` | Where the entry came from |
 | `subject` | The `subject`/`patient` reference string |
 | `authored_on` | First of `authoredOn`/`effectiveDateTime`/`occurrenceDateTime`/`recordedDate`, ISO 8601 |
-| `value` / `unit` | `valueQuantity` for value-bearing Observations |
+| `encounter` | The `encounter` reference string, if the resource has one |
+| `value` / `unit` | `valueQuantity` for value-bearing Observations; `value` falls back to `valueInteger` (no unit) |
 
 !!! note "What's included"
     Concepts with text but no codings are included as display-only entries (`code=None`) — common for AI-extracted data that hasn't been coded yet. Resources with no coded identity at all are skipped.

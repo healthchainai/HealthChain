@@ -72,8 +72,13 @@ class CodedEntry(BaseModel):
         description="First of authoredOn/effectiveDateTime/occurrenceDateTime/"
         "recordedDate, ISO 8601",
     )
+    encounter: Optional[str] = Field(
+        default=None, description="Reference string of encounter, if any"
+    )
     value: Optional[float] = Field(
-        default=None, description="valueQuantity.value for value-bearing resources"
+        default=None,
+        description="valueQuantity.value, else valueInteger, for value-bearing "
+        "resources",
     )
     unit: Optional[str] = Field(
         default=None, description="valueQuantity.unit for value-bearing resources"
@@ -173,7 +178,11 @@ def get_coded_entries(
             subject = getattr(resource, "subject", None) or getattr(
                 resource, "patient", None
             )
+            encounter = getattr(resource, "encounter", None)
             quantity = getattr(resource, "valueQuantity", None)
+            value = quantity.value if quantity is not None else None
+            if value is None:
+                value = getattr(resource, "valueInteger", None)
             entries.append(
                 CodedEntry(
                     code=codings[0].code,
@@ -185,9 +194,10 @@ def get_coded_entries(
                     resource_id=getattr(resource, "id", None),
                     subject=getattr(subject, "reference", None) if subject else None,
                     authored_on=_entry_date(resource),
-                    value=float(quantity.value)
-                    if quantity is not None and quantity.value is not None
+                    encounter=getattr(encounter, "reference", None)
+                    if encounter
                     else None,
+                    value=float(value) if value is not None else None,
                     unit=quantity.unit if quantity is not None else None,
                 )
             )
