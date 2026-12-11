@@ -9,11 +9,12 @@ checks and serves the data with HealthChain and calls these functions.
 
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
+from itertools import chain
 from pathlib import Path
 
 from pydantic import BaseModel, Field, PositiveInt
 
-from healthchain.fhir import get_resources, resolve_reference
+from healthchain.fhir import get_ancestors, get_resources, resolve_reference
 from healthchain.fhir.r4b import Bundle, Encounter, Location, Observation
 
 try:  # run as a script: python cookbook/ward_monitoring.py
@@ -64,19 +65,14 @@ def area_for_location(
     location: Location, locations: Bundle, config: SiteConfig
 ) -> str | None:
     """Walk Location.partOf up to the first configured area, or None if outside."""
-    while True:
-        for identifier in location.identifier or []:
+    for loc in chain([location], get_ancestors(locations, location)):
+        for identifier in loc.identifier or []:
             if (
                 identifier.system == config.location_system
                 and identifier.value in config.areas
             ):
                 return identifier.value
-        if location.partOf is None:
-            return None
-        parent = resolve_reference(locations, location.partOf)
-        if parent is None:
-            raise ValueError(f"Unresolved Location reference: {location.partOf}")
-        location = parent
+    return None
 
 
 def area_visits(

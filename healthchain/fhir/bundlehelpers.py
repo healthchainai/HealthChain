@@ -8,7 +8,7 @@ Patterns:
 - extract_*(): extract resources from a bundle
 """
 
-from typing import List, Type, TypeVar, Optional, Union
+from typing import Iterator, List, Type, TypeVar, Optional, Union
 from fhir.resources.R4B.bundle import Bundle, BundleEntry
 from fhir.resources.R4B.reference import Reference
 from fhir.resources.resource import Resource
@@ -194,6 +194,53 @@ def resolve_reference(
                 return entry.resource
 
     return None
+
+
+def get_ancestors(bundle: Bundle, resource: Resource) -> Iterator[Resource]:
+    """Walk a resource's ``partOf`` chain within a bundle, nearest parent first.
+
+    Follows a single ``partOf`` reference per step (e.g. Location, Organization)
+    using ``resolve_reference``. It is a generator, so callers can stop early,
+    before a parent that was never fetched into the bundle.
+
+    Seen resources are tracked by object, not ``Type/id``, because resources
+    linked by ``urn:uuid`` may have no ``id``.
+
+    Args:
+        bundle: The bundle to resolve parents in
+        resource: The resource to start from (not yielded itself)
+
+    Yields:
+        Each ancestor resource, nearest first
+
+    Raises:
+        ValueError: If ``partOf`` is a list (e.g. Observation, Procedure), a
+            parent cannot be resolved in the bundle, or the chain has a cycle
+
+    Example:
+        >>> bed = get_resources(bundle, "Location")[0]
+        >>> for location in get_ancestors(bundle, bed):
+        ...     print(location.name)  # bay, then ward, ...
+    """
+    seen = {id(resource)}
+    current = resource
+    while True:
+        part_of = getattr(current, "partOf", None)
+        if part_of is None:
+            return
+        if isinstance(part_of, list):
+            raise ValueError(
+                f"{current.__resource_type__}.partOf is a list; "
+                "get_ancestors follows a single partOf only"
+            )
+        parent = resolve_reference(bundle, part_of)
+        if parent is None:
+            raise ValueError(f"Unresolved partOf reference: {part_of.reference}")
+        if id(parent) in seen:
+            raise ValueError(f"partOf cycle at {part_of.reference}")
+        seen.add(id(parent))
+        yield parent
+        current = parent
 
 
 def set_resources(

@@ -8,12 +8,16 @@ from fhir.resources.R4B.condition import Condition
 from fhir.resources.R4B.medicationstatement import MedicationStatement
 from fhir.resources.R4B.allergyintolerance import AllergyIntolerance
 from fhir.resources.R4B.documentreference import DocumentReference
+from fhir.resources.R4B.location import Location
+from fhir.resources.R4B.observation import Observation
+from fhir.resources.R4B.organization import Organization
 from fhir.resources.R4B.patient import Patient
 from fhir.resources.R4B.reference import Reference
 
 from healthchain.fhir.bundlehelpers import (
     create_bundle,
     add_resource,
+    get_ancestors,
     get_resources,
     resolve_reference,
     set_resources,
@@ -363,3 +367,92 @@ def test_resolve_reference_empty_reference_returns_none(reference_bundle):
 def test_resolve_reference_empty_bundle_returns_none():
     """Resolving against an empty bundle returns None."""
     assert resolve_reference(create_bundle(), "Patient/123") is None
+
+
+# ########################################
+# ######## get_ancestors #################
+# ########################################
+
+
+def _location(part_of=None, **kwargs):
+    return Location(partOf=Reference(reference=part_of) if part_of else None, **kwargs)
+
+
+def test_get_ancestors_location_chain_without_ids():
+    """urn:uuid-linked Locations with no id walk nearest first, not as a cycle."""
+    ward = _location(name="ward")
+    bay = _location("urn:uuid:ward", name="bay")
+    bed = _location("urn:uuid:bay", name="bed")
+    bundle = create_bundle()
+    add_resource(bundle, bed, "urn:uuid:bed")
+    add_resource(bundle, bay, "urn:uuid:bay")
+    add_resource(bundle, ward, "urn:uuid:ward")
+
+    assert list(get_ancestors(bundle, bed)) == [bay, ward]
+
+
+def test_get_ancestors_organization_chain():
+    """Organization.partOf chains resolve by Type/id."""
+    trust = Organization(id="trust")
+    hospital = Organization(
+        id="hospital", partOf=Reference(reference="Organization/trust")
+    )
+    bundle = create_bundle()
+    add_resource(bundle, hospital)
+    add_resource(bundle, trust)
+
+    ancestors = list(get_ancestors(bundle, hospital))
+    assert len(ancestors) == 1
+    assert ancestors[0] is trust
+
+
+def test_get_ancestors_no_part_of_is_empty():
+    """A resource without partOf has no ancestors."""
+    assert list(get_ancestors(create_bundle(), _location())) == []
+
+
+def test_get_ancestors_stops_before_missing_parent():
+    """Callers can stop before a parent that wasn't fetched; going on raises."""
+    ward = _location("Location/hospital-not-fetched", id="ward")
+    bed = _location("Location/ward", id="bed")
+    bundle = create_bundle()
+    add_resource(bundle, bed)
+    add_resource(bundle, ward)
+
+    ancestors = get_ancestors(bundle, bed)
+    assert next(ancestors) is ward
+    with pytest.raises(ValueError, match="Location/hospital-not-fetched"):
+        next(ancestors)
+
+
+def test_get_ancestors_cycle_raises():
+    """A two-node partOf cycle raises instead of looping forever."""
+    a = _location("Location/b", id="a")
+    b = _location("Location/a", id="b")
+    bundle = create_bundle()
+    add_resource(bundle, a)
+    add_resource(bundle, b)
+
+    with pytest.raises(ValueError, match="cycle"):
+        list(get_ancestors(bundle, a))
+
+
+def test_get_ancestors_self_cycle_raises():
+    """A resource that is partOf itself raises."""
+    a = _location("Location/a", id="a")
+    bundle = create_bundle()
+    add_resource(bundle, a)
+
+    with pytest.raises(ValueError, match="cycle"):
+        list(get_ancestors(bundle, a))
+
+
+def test_get_ancestors_list_part_of_raises():
+    """Resources whose partOf is a list (e.g. Observation) are not supported."""
+    obs = Observation(
+        status="final",
+        code={"text": "test"},
+        partOf=[Reference(reference="Procedure/p1")],
+    )
+    with pytest.raises(ValueError, match="single partOf"):
+        list(get_ancestors(create_bundle(), obs))
