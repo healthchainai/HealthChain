@@ -612,6 +612,26 @@ requester = resolve_reference(bundle, "#requester-1", parent=med_request)
 
 ---
 
+### get_ancestors()
+
+Walks a resource's `partOf` chain within a bundle, nearest parent first. Use it for Location and Organization hierarchies, such as bed → bay → ward.
+
+It is a generator, so you can stop as soon as you find what you need, before a parent that was never fetched into the bundle.
+
+```python
+from healthchain.fhir import get_ancestors, resolve_reference
+
+bed = resolve_reference(bundle, "Location/bed-12")
+
+for location in get_ancestors(bundle, bed):
+    print(location.name)  # bay, then ward, ...
+```
+
+!!! note "Raises on bad chains"
+    Unlike `resolve_reference`, `get_ancestors` raises `ValueError` when a parent is missing from the bundle (only once you step to it), when the chain has a cycle, or when `partOf` is a list (e.g. Observation, Procedure).
+
+---
+
 ### set_resources()
 
 Sets or updates resources of a specific type in a [**Bundle**](https://www.hl7.org/fhir/bundle.html).
