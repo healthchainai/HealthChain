@@ -95,9 +95,10 @@ from healthchain.fhir import load_bundle, get_resources, get_coded_entries, reso
 ```
 
 - `get_resources(bundle, resource_type)` / `set_resources` / `add_resource` / `create_bundle` / `get_resource_type`
-- `get_coded_entries(bundle, resource_type, status=None)` → `CodedEntry` objects with `.code`, `.display`, `.system`, `.status`, `.authored_on` (renamed from `.date` in 0.16), and `.codings` keeping every coding including text-only concepts
+- `get_coded_entries(bundle, resource_type, status=None)` → `CodedEntry` objects with `.code`, `.display`, `.system`, `.status`, `.authored_on` (renamed from `.date` in 0.16), `.value`/`.unit` from `valueQuantity`, and `.codings` keeping every coding including text-only concepts. After 0.18.0, also `.encounter` (the reference string), and `.value` falls back to `valueInteger` (no unit)
 - `get_medications(bundle)` — the medication-shaped convenience over the same reader
 - `resolve_reference(bundle, reference)` — follows a `Reference` within a bundle
+- `get_ancestors(bundle, resource)` (after 0.18.0) — generator over a resource's `partOf` chain, e.g. bed → bay → ward, nearest parent first, not including `resource` itself. Raises `ValueError` on a parent missing from the bundle, a cycle, or a list-valued `partOf` (Observation, Procedure)
 - `create_resource_from_dict`, `convert_prefetch_to_fhir_objects`, `prefetch_to_bundle`, `read_content_attachment`
 
 ### Versions
