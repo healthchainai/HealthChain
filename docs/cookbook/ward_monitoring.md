@@ -343,7 +343,7 @@ Here is that chain we'd walk through for the same patient at two different hospi
 
 A reference is only a string naming another record. Following it by hand means searching the Bundle for the record with that name, and the same link can arrive as `Location/n1`, as a full URL, or as a `urn:uuid:` (as in this example's Medplum upload).
 
-Using [`resolve_reference()`](../reference/utilities/fhir_helpers.md#resolve_reference) we can follow a link in any of these forms, so each hop is one line, and site B's extra bay needs no extra code, because the workflow follows links until it reaches an area named in the config:
+Using [`resolve_reference()`](../reference/utilities/fhir_helpers.md#resolve_reference) we can follow a link in any of these forms, so each hop is one line. Site B's extra bay needs no extra code, because the workflow uses [`get_ancestors()`](../reference/utilities/fhir_helpers.md#get_ancestors) to follow `partOf` links up from the bed until it reaches an area named in the config. For site A, that is a single hop:
 
 ```python
 from healthchain.fhir import resolve_reference
