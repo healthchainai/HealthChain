@@ -27,7 +27,7 @@ affiliations:
     index: 2
   - name: University College London, United Kingdom
     index: 3
-date: 18 December 2026
+date: 15 December 2026
 bibliography: paper.bib
 ---
 
