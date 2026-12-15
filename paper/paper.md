@@ -13,12 +13,13 @@ authors:
     corresponding: true
     affiliation: 1
   - name: Chris Woodmansey
-    affiliation: 2 # TODO: confirm
+    orcid: 0000-0002-8210-6516
+    affiliation: 2
   - name: Radhika Kumar
-    affiliation: 2 # TODO: confirm
+    affiliation: 2
   - name: Tim Bonnici
     orcid: 0000-0003-3113-1188
-    affiliation: "2, 3" # TODO: confirm
+    affiliation: "2, 3"
 affiliations:
   - name: dotimplement AI Ltd, United Kingdom
     index: 1
