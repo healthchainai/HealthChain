@@ -6,8 +6,8 @@ abstract: >
   HealthChain is an open-source Python library for connecting pipelines and
   applications to live FHIR APIs, producing coded and validated FHIR, and
   delivering results through healthcare and agent interfaces.
-version: "0.16.1"
-date-released: "2026-08-14"
+version: "0.18.1"
+date-released: "2026-12-15"
 url: "https://github.com/healthchainai/HealthChain"
 repository-code: "https://github.com/healthchainai/HealthChain"
 license: Apache-2.0
