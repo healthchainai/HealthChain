@@ -127,7 +127,7 @@ class BasePipeline(ABC):
         name: str = None,
         input_model: Type[BaseModel] = None,
         output_model: Type[BaseModel] = None,
-        dependencies: List[str] = [],
+        dependencies: Optional[List[str]] = None,
     ) -> None:
         """
         Adds a component node to the pipeline.
@@ -164,6 +164,8 @@ class BasePipeline(ABC):
             The original component if component is None, otherwise the wrapper function.
 
         """
+        if dependencies is None:
+            dependencies = []
 
         def wrapper(func):
             def validated_component(data: Document) -> Document:

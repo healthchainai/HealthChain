@@ -48,11 +48,13 @@ class BaseFHIRGateway(BaseGateway):
         self,
         sources: Dict[str, FHIRServerInterface] = None,
         prefix: str = "/fhir",
-        tags: List[str] = ["FHIR"],
+        tags: Optional[List[str]] = None,
         use_events: bool = False,
         **options,
     ):
         """Initialize the Base FHIR Gateway."""
+        if tags is None:
+            tags = ["FHIR"]
         # Initialize as BaseGateway (which includes APIRouter)
         super().__init__(use_events=use_events, prefix=prefix, tags=tags, **options)
 

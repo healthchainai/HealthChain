@@ -58,7 +58,7 @@ class CdsRequestConstructor(BaseRequestConstructor):
         self,
         prefetch_data: Dict[str, Any],
         workflow: Workflow,
-        context: Optional[Dict[str, str]] = {},
+        context: Optional[Dict[str, str]] = None,
     ) -> CDSRequest:
         """
         Build a CDS Hooks request including context and prefetch data.
@@ -79,6 +79,9 @@ class CdsRequestConstructor(BaseRequestConstructor):
 
         # TODO: Add FhirServer support in future.
         """
+
+        if context is None:
+            context = {}
 
         log.debug(f"Constructing CDS request for {workflow.value}")
 
